@@ -1,0 +1,31 @@
+---
+- name: Installer rsyslog
+  ansible.builtin.package:
+      name: rsyslog
+      state: present
+
+- name: Ajouter un bloc de configuration rsyslog pour UDP
+  ansible.builtin.blockinfile:
+      path: /etc/rsyslog.conf
+      marker: "# {mark} ANSIBLE MANAGED UDP SYSLOG"
+      block: |
+          module(load="imudp")
+          input(type="imudp" port="{{ rsyslog_udp_port }}")
+  notify: Restart rsyslog
+
+- name: S'assurer que rsyslog est démarré et activé
+  ansible.builtin.service:
+      name: rsyslog
+      state: started
+      enabled: true
+
+- name: Tester l'envoi de logs
+  ansible.builtin.command: logger -p local7.info "test my server"
+  register: logger_result
+  changed_when: false
+
+- name: Vérifier la présence du log dans /var/log/messages
+  ansible.builtin.shell: "grep 'test my server' /var/log/messages"
+  register: syslog_grep
+  changed_when: false
+  failed_when: syslog_grep.rc != 0

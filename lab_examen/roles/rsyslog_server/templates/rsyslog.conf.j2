@@ -1,0 +1,14 @@
+# /etc/rsyslog.conf géré par Ansible
+
+module(load="imuxsock")
+module(load="imklog")
+
+# Réception UDP
+module(load="imudp")
+input(type="imudp" port="{{ rsyslog_udp_port }}")
+
+$ActionFileDefaultTemplate RSYSLOG_TraditionalFileFormat
+*.info;mail.none;authpriv.none;cron.none   /var/log/messages
+
+authpriv.*                                /var/log/secure
+*.* @@127.0.0.1:{{ rsyslog_udp_port }}

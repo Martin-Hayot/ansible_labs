@@ -1,0 +1,10 @@
+plugin: community.general.nmap
+address: 192.168.0.0/24
+exclude: 192.168.0.1, 192.168.0.50
+ports: 22, 80
+strict: false
+arguments: "-Pn"
+
+groups:
+    webservers: "ports | selectattr('port', 'equalto', '80')"
+    ssh_hosts: "ports | selectattr('port', 'equalto', '22')"

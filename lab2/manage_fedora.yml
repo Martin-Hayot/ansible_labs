@@ -1,0 +1,51 @@
+---
+- name: Mettre à jour tous les paquets sur Fedora
+  hosts: fedora       
+  become: yes           
+
+  tasks:
+    - name: Mettre à jour tous les paquets 
+      dnf:
+        name: '*'
+        state: latest
+        update_cache: yes
+      register: update_result
+    - name: Afficher le résultat de la mise à jour
+      debug:
+        var: update_result
+      when: update_result.changed
+    - name: Vérifier la version de Python installée
+      ansible.builtin.command:
+        cmd: python3 --version
+      register: python_version
+      changed_when: false
+    - name: Afficher la version de Python
+      ansible.builtin.debug:
+        var: python_version.stdout
+    - name: Redémarrer le nœud de manière contrôlée
+      ansible.builtin.reboot:
+        msg: "Redémarrage initié par Ansible après mise à jour"
+        reboot_timeout: 600
+
+
+- name: Ajouter henallux.local et vérifier avec ping
+  hosts: fedora          # adapte au groupe/host de ta Fedora
+  become: yes            # /etc/hosts + ping => sudo généralement
+
+  tasks:
+    - name: Ajouter l'entrée 127.0.0.1 henallux.local dans /etc/hosts
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1 henallux.local"
+        state: present
+
+    - name: Vérifier la résolution par ping ICMP
+      ansible.builtin.command:
+        cmd: ping -c 3 henallux.local
+      register: ping_result
+      changed_when: false
+
+    - name: Afficher le résultat du ping
+      ansible.builtin.debug:
+        var: ping_result.stdout
+      

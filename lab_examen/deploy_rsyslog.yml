@@ -1,0 +1,9 @@
+---
+- name: Déployer le serveur de logs centralisé
+  hosts: logserver
+  become: true
+
+  roles:
+      - role: rsyslog_server
+        vars:
+            rsyslog_udp_port: 514 # éventuellement surchargé ici

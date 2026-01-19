@@ -1,0 +1,75 @@
+---
+- name: Mettre à jour tous les paquets sur Debian
+  hosts: webservers
+  become: yes
+
+  tasks:
+      - name: Mettre à jour tous les paquets (debian, archlinux)
+        ansible.builtin.apt:
+            upgrade: dist
+            update_cache: yes
+        register: update_result
+      - name: Afficher le résultat de la mise à jour
+        debug:
+            var: update_result
+        when: update_result.changed
+      - name: Vérifier que nginx est installé
+        ansible.builtin.apt:
+            name: nginx
+            state: present
+            update_cache: yes
+      - name: Redémarrer le nœud de manière contrôlée
+        ansible.builtin.reboot:
+            msg: "Redémarrage initié par Ansible après mise à jour"
+            reboot_timeout: 600
+
+- name: Créer un serveur web nginx simple
+  hosts: webservers
+  become: yes
+
+  tasks:
+      - name: Arrêter et désactiver Apache2 si présent
+        ansible.builtin.service:
+            name: apache2
+            state: stopped
+            enabled: no
+        ignore_errors: yes
+
+      - name: copier le fichier de configuration nginx
+        ansible.builtin.copy:
+            src: nginx.conf
+            dest: /etc/nginx/sites-available/default
+            owner: root
+            group: root
+            mode: "0644"
+        notify:
+            - Redémarrer nginx
+
+      - name: Activer la configuration nginx
+        ansible.builtin.file:
+            src: /etc/nginx/sites-available/default
+            dest: /etc/nginx/sites-enabled/default
+            state: link
+        notify: Redémarrer nginx
+
+      - name: Déployer index.html depuis un template
+        ansible.builtin.template:
+            src: templates/index.html.j2
+            dest: /usr/share/nginx/html/index.html
+            owner: www-data
+            group: www-data
+            mode: "0644"
+        notify: Redémarrer nginx
+
+      - name: Assurer que nginx est démarré
+        ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: yes
+
+  handlers:
+      - name: Redémarrer nginx
+        ansible.builtin.service:
+            name: nginx
+            state: restarted
+...

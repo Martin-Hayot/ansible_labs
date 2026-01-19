@@ -1,0 +1,39 @@
+---
+- name: Bootstrap user toto pour Ansible
+  hosts: all
+  become: true # on devient root
+  vars:
+      ansible_bootstrap_user: toto
+      ansible_bootstrap_pubkey: "{{ lookup('file', '~/.ssh/ansible_ed25519.pub') }}"
+  tasks:
+      - name: Créer l'utilisateur toto
+        ansible.builtin.user:
+            name: "{{ ansible_bootstrap_user }}"
+            shell: /bin/bash
+            create_home: true
+            groups: wheel
+            append: true
+
+      - name: Créer le dossier .ssh
+        ansible.builtin.file:
+            path: "/home/{{ ansible_bootstrap_user }}/.ssh"
+            state: directory
+            owner: "{{ ansible_bootstrap_user }}"
+            group: "{{ ansible_bootstrap_user }}"
+            mode: "0700"
+
+      - name: Ajouter la clé publique à authorized_keys
+        ansible.builtin.authorized_key:
+            user: "{{ ansible_bootstrap_user }}"
+            key: "{{ ansible_bootstrap_pubkey }}"
+            state: present
+            manage_dir: false
+
+      - name: Donner les droits sudo sans mot de passe (optionnel)
+        ansible.builtin.copy:
+            dest: "/etc/sudoers.d/{{ ansible_bootstrap_user }}"
+            content: "{{ ansible_bootstrap_user }} ALL=(ALL) NOPASSWD:ALL\n"
+            owner: root
+            group: root
+            mode: "0440"
+            validate: "/usr/sbin/visudo -cf %s"
